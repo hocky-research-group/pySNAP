@@ -9,7 +9,8 @@ def make_grafted_plane(mol_specs, particle_specs):
     """Build a flat rectangular substrate grafted with binders at random positions.
 
     Each strand is three beads on the normal through its anchor: a base bead below the
-    plane z = 0, an anchor in it, and a binder above it, each touching the next. The
+    plane z = 0 touching an anchor in it, and a binder above the anchor at the ligand
+    length (by default touching it). The
     binder is bonded to its anchor; a base-anchor-binder angle holds it upright. Base and
     anchor beads are meant to stay fixed: leave their types out of the integration
     method's filter (for example SetDifference of All and those types). Particles come in
@@ -30,6 +31,8 @@ def make_grafted_plane(mol_specs, particle_specs):
         seed (int): seed of the random anchor placement.
         min_separation (float, optional): smallest anchor-anchor distance; defaults
             to the anchor diameter.
+        ligand_length (float, optional): anchor-binder centre distance; defaults to
+            contact (the sum of their radii).
     particle_specs (dict): particle spec; its "diameters" maps type id to diameter.
     Returns a dict of particle_typeid, particle_positions, bond_groups, bond_typeid,
     angle_groups and angle_typeid.
@@ -66,7 +69,7 @@ def make_grafted_plane(mol_specs, particle_specs):
     particle_positions = np.zeros((3 * N, 3), dtype=float)
     particle_positions[:, :2] = np.tile(xy, (3, 1))
     particle_positions[:N, 2] = -(r_base + r_anchor)
-    particle_positions[2 * N:, 2] = r_anchor + r_binder
+    particle_positions[2 * N:, 2] = mol_specs.get("ligand_length", r_anchor + r_binder)
     particle_typeid = [base_type] * N + [anchor_type] * N + [binder_type] * N
 
     strand = np.arange(N)

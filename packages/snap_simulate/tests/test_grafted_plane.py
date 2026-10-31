@@ -87,6 +87,13 @@ def test_base_and_binder_sit_on_the_normal_through_their_anchor_at_contact():
     assert np.allclose(binder[:, 2], 1.1)   # radii 0.5 + 0.6
 
 
+def test_ligand_length_sets_the_anchor_binder_distance():
+    mol, n = build(ligand_length=8.0)
+    _, anchor, binder = blocks(mol, n)
+    assert np.allclose(binder[:, 2] - anchor[:, 2], 8.0)
+    assert np.allclose(binder[:, :2], anchor[:, :2])
+
+
 def test_each_binder_bonds_to_its_anchor_and_nothing_else():
     mol, n = build()
     assert mol["bond_groups"] == [[n + i, 2 * n + i] for i in range(n)]

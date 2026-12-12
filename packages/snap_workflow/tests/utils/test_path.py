@@ -36,9 +36,11 @@ def test_get_root_and_path_helpers(sandbox, env_dir):
     try:
         os.chdir(nested_dir)
         assert path.get_root() == root
-        assert os.getcwd() == nested_dir
+        # The temporary directory may sit behind a symlink (/var -> /private/var on
+        # macOS), and getcwd returns the resolved path.
+        assert os.path.realpath(os.getcwd()) == os.path.realpath(nested_dir)
         assert path.from_root(".workflow") == os.path.join(root, ".workflow")
-        assert path.rel_to_root(".") == os.path.relpath(root, nested_dir)
+        assert path.rel_to_root(".") == os.path.join("..", "..")  # nested/sub_dir
     finally:
         os.chdir(old_cwd)
 

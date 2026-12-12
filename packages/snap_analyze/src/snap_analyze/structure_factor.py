@@ -308,10 +308,19 @@ class Static_Structure_Factor:
 
     def __call__(self, positions=None):
         """
-        Accumulate positions if provided, or compute structure factor.
+        Accumulate positions if provided, or return the frame-averaged structure factor.
+
+        Parameters
+        ----------
+        positions : ndarray, optional
+            Particle position array of shape (N, d). If omitted, nothing is accumulated.
+
+        Returns
+        -------
+        tuple of (ndarray, ndarray) or None
+            ``get_Sk()`` when called without positions, otherwise None.
         """
         if positions is None:
-            self.append(positions)
-        else:
-            self.get_Sk()
+            return self.get_Sk()
+        self.append(positions)
 

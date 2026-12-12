@@ -65,6 +65,24 @@ jobs:
           python -c "import snap_workflow"
           workflow --help > /dev/null
 
+      - name: Each package's own README install
+        run: |
+          set -euo pipefail
+          for spec in "snap_workflow|## Installation" \
+                      "snap_analyze|To install \`snap_analyze\` locally in editable mode:" \
+                      "snap_simulate|To clone and install \`snap_simulate\` locally in editable mode:"; do
+            pkg=${spec%%|*}; line=${spec#*|}
+            bash .github/scripts/readme_block.sh "packages/$pkg/README.md" "$line" \
+              | grep -v -e '^git clone ' -e '^cd ' > "$RUNNER_TEMP/$pkg.sh"
+            echo "== $pkg"; cat "$RUNNER_TEMP/$pkg.sh"
+            python -m venv "$RUNNER_TEMP/venv_$pkg"
+            ( source "$RUNNER_TEMP/venv_$pkg/bin/activate"; source "$RUNNER_TEMP/$pkg.sh"
+              python -c "import importlib.metadata as m; m.version('$pkg')" )
+          done
+          for f in packages/*/README.md; do
+            grep -q "git clone https://github.com/${{ github.repository }}.git" "$f" || { echo "$f clones elsewhere"; exit 1; }
+          done
+
       - name: Tests of the packages that need no HOOMD-blue
         run: |
           source "$RUNNER_TEMP/unified/bin/activate"

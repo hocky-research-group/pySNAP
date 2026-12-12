@@ -39,10 +39,13 @@ It is designed to work in tandem with `snap_workflow` to orchestrate massive par
 To clone and install `snap_simulate` locally in editable mode:
 
 ```bash
-git clone https://github.com/tanner/snap_simulate.git
-cd snap_simulate
-pip install -e .
+git clone https://github.com/hocky-research-group/pySNAP.git
+cd pySNAP
+pip install -e ./packages/snap_workflow -e ./packages/snap_analyze -e ./packages/snap_simulate
 ```
+
+`snap_workflow` and `snap_analyze` are not on PyPI, so they are installed from the same
+checkout. HOOMD-blue comes from conda-forge (`conda install -c conda-forge hoomd`).
 
 ### Requirements
 - **Python** &ge; 3.8

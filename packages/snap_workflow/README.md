@@ -26,9 +26,9 @@ A Python-based parametric workflow manager for running large-scale computational
 ## Installation
 
 ```bash
-git clone https://github.com/tanner/snap_workflow.git
-cd snap_workflow
-pip install -e .
+git clone https://github.com/hocky-research-group/pySNAP.git
+cd pySNAP
+pip install -e ./packages/snap_workflow
 ```
 
 This installs the `workflow` command-line tool and the `snap_workflow` Python package.

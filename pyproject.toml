@@ -5,6 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pySNAP"
 version = "1.0.0"
+license = { text = "MIT" }
+classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
     "snap_workflow @ file:packages/snap_workflow",
     "snap_analyze @ file:packages/snap_analyze",

@@ -298,7 +298,14 @@ See [examples/setup_example.py](examples/setup_example.py) for a complete progra
 
 ```bash
 python examples/setup_example.py
+cd examples/example_A
+workflow spoint submit -s domain_discretizer
+workflow spoint submit -s navier_stokes_solver
+workflow spoint submit -s vortex_detector
+workflow spoint submit -s render_engine
 ```
+
+Every spoint writes `result.json` with its variable values and the upstream results it used. `vortex_detector` and `render_engine` reduce over upstream variables they do not carry; see the stage-dependencies tutorial in the documentation.
 
 ## Running Tests
 

@@ -65,3 +65,19 @@ def test_slurm_job_runs_the_inherited_interpreter(sandbox, env_dir):
         d.dispatch_task(task)
     with open(run.call_args[0][0][-1]) as f:
         assert "exec /opt/new/bin/python -m snap_workflow.dispatcher.runner" in f.read()
+
+
+def test_remote_slurm_job_does_not_carry_a_local_interpreter(sandbox, env_dir):
+    """A job written here for another host runs the remote python3, not a local path."""
+    initialize(env_dir)
+    add_stage("stage1", sbatch_details=None, stage_variables=["x"], stage_dependencies=[])
+    main_python("workflow python", ["set", "/local/only/bin/python"])
+    d = SlurmDispatcher(server_url="http://localhost:8000", token="token", max_queued_jobs=10,
+                        host="cluster", remote_path="~/project")
+    task = {"sweep": "sweep1", "stage": "stage1", "spoint_dict": {"x": 5},
+            "spoint_path": os.path.join("stage1", "spoints", "x_5")}
+    script = d._build_sbatch_script(task, {"python_path": ""})
+    assert "/local/only/bin/python" not in script
+    assert "exec python3 -m snap_workflow.dispatcher.runner" in script
+    explicit = d._build_sbatch_script(task, {"python_path": "/remote/env/bin/python"})
+    assert "exec /remote/env/bin/python -m snap_workflow.dispatcher.runner" in explicit

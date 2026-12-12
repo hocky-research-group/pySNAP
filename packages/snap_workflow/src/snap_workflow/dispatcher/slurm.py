@@ -159,11 +159,16 @@ class SlurmDispatcher(BaseDispatcher):
 
         python_path = env_data.get("python_path")
         if not python_path or python_path == "FIXME":
-            # Same order as spoint.sh: stage, then project, then global, then python3.
-            try:
-                python_path = path.load_python_path(stage=stage)
-            except Exception:
+            if self.is_remote:
+                # The local project and global settings name local paths; the remote host
+                # runs its own python3, after the stage's setup commands above.
                 python_path = "python3"
+            else:
+                # Same order as spoint.sh: stage, then project, then global, then python3.
+                try:
+                    python_path = path.load_python_path(stage=stage)
+                except Exception:
+                    python_path = "python3"
 
         assigned_list = task.get("assigned_spoints") or [rel_spoint_path]
         assigned_str = ",".join(assigned_list)

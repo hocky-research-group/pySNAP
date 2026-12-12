@@ -9,9 +9,9 @@ requires-python = ">=3.11"
 license = { text = "MIT" }
 classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
-    "snap_workflow @ file:packages/snap_workflow",
-    "snap_analyze @ file:packages/snap_analyze",
-    "snap_simulate @ file:packages/snap_simulate",
+    "snap_workflow",
+    "snap_analyze",
+    "snap_simulate",
 ]
 
 [tool.setuptools]

@@ -42,8 +42,10 @@ To install the complete suite (`snap_workflow`, `snap_analyze`, `snap_simulate`,
 ```bash
 git clone https://github.com/hocky-research-group/pySNAP.git
 cd pySNAP
-pip install .
+pip install ./packages/snap_workflow ./packages/snap_analyze ./packages/snap_simulate .
 ```
+The three packages are not on PyPI, so they are installed from this checkout in the same
+command as the `pySNAP` namespace that depends on them.
 
 `snap_simulate` drives HOOMD-blue, which is distributed through conda-forge rather than
 PyPI; install it first (`conda install -c conda-forge hoomd`) in the environment pySNAP

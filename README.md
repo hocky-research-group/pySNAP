@@ -4,9 +4,14 @@
 
 **pySNAP** is a cohesive suite of Python tools designed to orchestrate large-scale scientific computational experiments and automate molecular dynamics (MD) simulations in HOOMD-blue. Comprehensive documentation for the suite is available in the [pySNAP documentation](https://hocky-research-group.github.io/pySNAP/).
 
-The suite is comprised of two core components:
+The suite is comprised of three components:
 1. **`snap_workflow`**: A general-purpose parametric workflow manager.
 2. **`snap_simulate`**: A declarative HOOMD-blue simulation compiler.
+3. **`snap_analyze`**: Structure, dynamics and bond-network analysis of trajectories.
+
+Reversible (dynamic) bonds come from [DyBond-v2](https://github.com/hocky-research-group/DyBond-v2),
+a HOOMD-blue plugin that `snap_simulate` configures from the `dybond` section of a simulation's
+parameters.
 
 These components can be installed and used together as a single unified package (`pySNAP`), or utilized as standalone packages depending on your computational needs.
 
@@ -61,6 +66,17 @@ If you only need specific components, you can install them separately:
   *(Exposes `import snap_simulate`. Its dependencies `snap_workflow` and `snap_analyze` are
   not on PyPI, so they are installed from this checkout in the same command; HOOMD-blue
   comes from conda-forge, as above).*
+
+### 3. Dynamic bonds (DyBond-v2)
+Simulations whose parameters contain a `dybond` section also need the DyBond-v2 plugin, which
+is compiled against the installed HOOMD-blue and imported as `hoomd.dybond`. Build it in the
+same environment by following the CPU or GPU instructions in the
+[DyBond-v2 README](https://github.com/hocky-research-group/DyBond-v2#installation), then check:
+```bash
+python -c "import hoomd.dybond"
+```
+Without it everything else works, and building a simulation with a `dybond` section raises
+`ModuleNotFoundError` for `hoomd.dybond`.
 
 ---
 

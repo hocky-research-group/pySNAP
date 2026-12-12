@@ -23,6 +23,7 @@
       --accent-purple: #8b5cf6;
       --glow-workflow: rgba(59, 130, 246, 0.15);
       --glow-simulate: rgba(16, 185, 129, 0.15);
+      --glow-analyze: rgba(139, 92, 246, 0.15);
     }
 
     * {
@@ -159,6 +160,15 @@
       background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
     }
 
+    .card-analyze:hover {
+      transform: translateY(-4px);
+      border-color: rgba(139, 92, 246, 0.4);
+      box-shadow: 0 16px 32px var(--glow-analyze);
+    }
+    .card-analyze:hover::before {
+      background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue));
+    }
+
     .card-tag {
       font-size: 0.75rem;
       text-transform: uppercase;
@@ -168,6 +178,7 @@
     }
     .card-workflow .card-tag { color: var(--accent-blue); }
     .card-simulate .card-tag { color: var(--accent-emerald); }
+    .card-analyze .card-tag { color: var(--accent-purple); }
 
     .card-title {
       font-size: 1.75rem;
@@ -207,6 +218,7 @@
     }
     .card-workflow .card-features li svg { color: var(--accent-blue); }
     .card-simulate .card-features li svg { color: var(--accent-emerald); }
+    .card-analyze .card-features li svg { color: var(--accent-purple); }
 
     .btn {
       display: inline-flex;
@@ -236,6 +248,14 @@
     }
     .btn-simulate:hover {
       background: #047857;
+    }
+
+    .btn-analyze {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+    .btn-analyze:hover {
+      background: #6d28d9;
     }
 
     /* Footer */
@@ -350,6 +370,38 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </a>
       </div>
+      <!-- snap_analyze Card -->
+      <div class="card card-analyze">
+        <div>
+          <div class="card-tag">Trajectory Analysis</div>
+          <h2 class="card-title">snap_analyze</h2>
+          <p class="card-desc">
+            Structure, dynamics and bond-network analysis of particle trajectories, using NumPy arrays read from GSD files. Needs no HOOMD-blue.
+          </p>
+          <ul class="card-features">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Radial distribution function and static structure factor
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Mean-squared displacement and self-intermediate scattering function
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Molecules and clusters from static and dynamic bonds
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Spatial clusters, bond-orientational order, 2D Voronoi cells
+            </li>
+          </ul>
+        </div>
+        <a href="analyze/" class="btn btn-analyze">
+          Explore snap_analyze Docs
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </a>
+      </div>
     </main>
   </div>
 
@@ -360,6 +412,8 @@
       <a href="workflow/">snap_workflow</a>
       <span>&bull;</span>
       <a href="simulate/">snap_simulate</a>
+      <span>&bull;</span>
+      <a href="analyze/">snap_analyze</a>
     </div>
     <p>&copy; Hocky Research Group. Licensed under the MIT License.</p>
   </footer>

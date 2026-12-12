@@ -41,6 +41,7 @@ jobs:
           pip install sphinx furo gsd pyyaml numpy
           pip install -e packages/snap_workflow
           pip install -e packages/snap_simulate --no-deps
+          pip install -e packages/snap_analyze
 
       - name: Build snap_workflow Documentation
         run: |
@@ -49,6 +50,10 @@ jobs:
       - name: Build snap_simulate Documentation
         run: |
           sphinx-build -b html packages/snap_simulate/docs/source _site/simulate -W
+
+      - name: Build snap_analyze Documentation
+        run: |
+          sphinx-build -b html packages/snap_analyze/docs/source _site/analyze -W
 
       - name: Assemble Documentation Portal
         run: |

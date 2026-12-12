@@ -136,14 +136,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Built HTML under packages/*/docs/build/html is kept on purpose: each package's
-      # docs.html redirects to it for offline reading.
       - name: Look for build output in the index
         run: |
-          found=$(git ls-files | grep -v '/docs/build/html/' \
+          found=$(git ls-files \
             | grep -E '(^|/)(build|dist)/|\.egg-info/|(^|/)__pycache__/|\.py[cod]$|\.so$|(^|/)\.testmondata|(^|/)\.pytest_cache/|(^|/)\.coverage' || true)
           if [ -n "$found" ]; then
             echo "$(echo "$found" | wc -l) build files are tracked; remove them with git rm --cached and ignore them:"
             echo "$found" | head -50
             exit 1
           fi
+
+  docs:
+    name: Documentation builds as GitHub Pages builds it
+    # Same commands as docs.yml, which deploys from main, so a docs error fails here first.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install sphinx furo gsd pyyaml numpy
+          pip install -e packages/snap_workflow
+          pip install -e packages/snap_simulate --no-deps
+          pip install -e packages/snap_analyze
+      - name: Build
+        run: |
+          sphinx-build -b html packages/snap_workflow/docs/source _site/workflow -W
+          sphinx-build -b html packages/snap_simulate/docs/source _site/simulate -W
+          sphinx-build -b html packages/snap_analyze/docs/source _site/analyze -W

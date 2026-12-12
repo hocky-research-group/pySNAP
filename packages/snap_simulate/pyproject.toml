@@ -21,6 +21,3 @@ package-dir = {"" = "src"}
 where = ["src"]
 namespaces = false
 
-[tool.setuptools.package-data]
-snap_simulate = ["templates/*", "templates/**/*"]
-

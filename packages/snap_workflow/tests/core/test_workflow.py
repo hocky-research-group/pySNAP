@@ -1,8 +1,8 @@
 import os
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
-from snap_workflow.core.workflow import setup_agent_skills, initialize, check_existing_root, zip_workflow
+from snap_workflow.core.workflow import initialize, check_existing_root, zip_workflow
 from snap_workflow.core.domain.stages import add_stage
 from snap_workflow.core.domain.variables import add_variable
 from snap_workflow.core.domain.sweeps import add_sweep
@@ -10,37 +10,6 @@ from snap_workflow.core.domain.sweeps import add_sweep
 
 def test_check_existing_root_outside(sandbox):
     assert check_existing_root() is False
-
-
-def test_setup_agent_skills_base(sandbox):
-    setup_agent_skills()
-    assert os.path.exists(".agents/skills/snap-workflow/SKILL.md")
-
-
-def test_setup_agent_skills_optional_packages(sandbox):
-    mock_sim_spec = MagicMock()
-    mock_sim_spec.submodule_search_locations = ["/fake/sim_path"]
-
-    mock_ana_spec = MagicMock()
-    mock_ana_spec.submodule_search_locations = ["/fake/ana_path"]
-
-    def fake_find_spec(name):
-        if name == "snap_simulate":
-            return mock_sim_spec
-        elif name == "snap_analyze":
-            return mock_ana_spec
-        return None
-
-    def fake_isfile(path):
-        if "SKILL.md" in path:
-            return True
-        return os.path.isfile(path)
-
-    with patch("importlib.util.find_spec", side_effect=fake_find_spec), \
-         patch("shutil.copy") as mock_copy, \
-         patch("os.path.isfile", side_effect=fake_isfile):
-        setup_agent_skills()
-        assert mock_copy.called
 
 
 def test_initialize_custom_env_path(sandbox, tmp_path):

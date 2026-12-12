@@ -57,7 +57,7 @@ pip install -e ./packages/snap_analyze
 ```
 
 ### Requirements
-- **Python** &ge; 3.8
+- **Python** &ge; 3.11
 - **numpy**
 - **scipy**
 - **networkx**

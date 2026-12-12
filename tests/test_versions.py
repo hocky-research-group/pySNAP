@@ -45,3 +45,32 @@ def test_every_stated_version_is_the_release_version():
         if docs is not None:
             stated[f"{name}/docs conf.py"] = docs
     assert {k: v for k, v in stated.items() if v != release} == {}, f"release is {release}"
+
+
+def _requires_python(pyproject):
+    """requires-python declared in a pyproject.toml, or None.
+
+    pyproject (Path): the file to read.
+    Returns:
+        str or None: its [project] requires-python.
+    """
+    with open(pyproject, "rb") as f:
+        return tomllib.load(f)["project"].get("requires-python")
+
+
+def test_every_package_requires_the_same_python():
+    """The suite installs together, so root and packages state one Python floor."""
+    floor = _requires_python(ROOT / "pyproject.toml")
+    assert floor is not None and floor.startswith(">=")
+    stated = {name: _requires_python(ROOT / "packages" / name / "pyproject.toml")
+              for name in PACKAGES}
+    assert {k: v for k, v in stated.items() if v != floor} == {}, f"root requires {floor}"
+
+
+def test_ci_tests_the_oldest_supported_python():
+    """The pip-install CI matrix includes the declared minimum Python version."""
+    floor = _requires_python(ROOT / "pyproject.toml")[2:]
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    matrix = re.search(r"python:\s*\[([^\]]*)\]", ci).group(1)
+    versions = [v.strip().strip("'\"") for v in matrix.split(",")]
+    assert min(versions, key=lambda v: tuple(map(int, v.split(".")))) == floor

@@ -53,7 +53,7 @@ Or run `workflow autocomplete [bash|zsh]` for on-demand instructions.
 
 ### Requirements
 
-- Python ≥ 3.8
+- Python ≥ 3.11
 - PyYAML (optional, required if using YAML format preferences)
 
 ## Quick Start

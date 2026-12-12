@@ -1,11 +1,11 @@
 # snap_simulate
 
 [![Documentation](https://img.shields.io/badge/docs-GitHub_Pages-blue.svg)](https://hocky-research-group.github.io/pySNAP/simulate/)
-[![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/)
-[![HOOMD-Blue](https://img.shields.io/badge/hoomd--blue-v3%20%7C%20v4-orange.svg)](https://glotzerlab.op.umich.edu/hoomd-blue/)
+[![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
+[![HOOMD-Blue](https://img.shields.io/badge/hoomd--blue-5.3%20%7C%207.2-orange.svg)](https://glotzerlab.op.umich.edu/hoomd-blue/)
 [![GSD](https://img.shields.io/badge/gsd-v2+-green.svg)](https://github.com/glotzerlab/gsd)
 
-`snap_simulate` is a powerful Python library designed to automate the generation of initial configurations and the construction, execution, and dynamic monitoring of molecular dynamics (MD) simulations in **HOOMD-blue (v3+)**. It parses structured, parametric configuration dictionaries (from JSON or YAML) to place particles and molecules without overlap, construct complex force fields, manage rigid bodies, execute adaptive box compression, and dynamically run simulations until statistical properties reach equilibrium. Complete documentation is available in the [snap_simulate documentation](https://hocky-research-group.github.io/pySNAP/simulate/).
+`snap_simulate` is a powerful Python library designed to automate the generation of initial configurations and the construction, execution, and dynamic monitoring of molecular dynamics (MD) simulations in **HOOMD-blue** (tested with 5.3.1 and 7.2.2). It parses structured, parametric configuration dictionaries (from JSON or YAML) to place particles and molecules without overlap, construct complex force fields, manage rigid bodies, execute adaptive box compression, and dynamically run simulations until statistical properties reach equilibrium. Complete documentation is available in the [snap_simulate documentation](https://hocky-research-group.github.io/pySNAP/simulate/).
 
 It is designed to work in tandem with `snap_workflow` to orchestrate massive parametric sweeps and run computational experiments across local workstations and HPC clusters.
 
@@ -48,8 +48,8 @@ pip install -e ./packages/snap_workflow -e ./packages/snap_analyze -e ./packages
 checkout. HOOMD-blue comes from conda-forge (`conda install -c conda-forge hoomd`).
 
 ### Requirements
-- **Python** &ge; 3.8
-- **HOOMD-blue** &ge; v3.0
+- **Python** &ge; 3.11
+- **HOOMD-blue** 5.3.1 or 7.2.2, the tested versions
 - **gsd** &ge; v2.0
 - **numpy** &ge; 1.15
 - **scipy**

@@ -60,6 +60,28 @@ class SPointScheduler:
             })
         return result
 
+    @staticmethod
+    def _upstream_complete(sweep_values, dep_stage_info, dep_stage, spoint_dict):
+        """True when every upstream spoint a downstream spoint depends on is complete.
+
+        sweep_values (dict): the sweep's values for each variable.
+        dep_stage_info (dict): the upstream stage's configuration.
+        dep_stage (str): the upstream stage's name.
+        spoint_dict (dict): the downstream spoint's variable values.
+
+        Variables both stages carry take the downstream values. Upstream variables the
+        downstream stage lacks are reduced over: every value in the sweep must be complete,
+        the same set link_dependent_spoint links into the downstream spoint.
+        """
+        dep_vars = dep_stage_info.get("variables", [])
+        shared = {v: spoint_dict[v] for v in dep_vars if v in spoint_dict}
+        reduced = [v for v in dep_vars if v not in spoint_dict]
+        for combo in itertools.product(*[sweep_values[v] for v in reduced]):
+            dep_path = get_spoint_path(dep_stage, {**shared, **dict(zip(reduced, combo))})
+            if not os.path.exists(dep_path) or status.load_status(dep_path) != "complete":
+                return False
+        return True
+
     def get_spoint(self, sweep_name: str, stage_name: str, spoint_dict: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         stage = self.stages_dict.get(stage_name, {})
         stage_vars = stage.get("variables")
@@ -295,12 +317,10 @@ class SPointScheduler:
                             continue
 
                         deps = stage.get("dependencies") if "dependencies" in stage else stage.get("dependent_stages", [])
-                        deps_satisfied = True
-                        for dep_stage in deps:
-                            dep_spoint = self.get_spoint(sweep_name, dep_stage, spoint_dict)
-                            if not dep_spoint or dep_spoint["status"] != "complete":
-                                deps_satisfied = False
-                                break
+                        deps_satisfied = all(
+                            self._upstream_complete(sweeps[sweep_name]["values"],
+                                                    stages.get(dep_stage, {}), dep_stage, spoint_dict)
+                            for dep_stage in deps)
 
                         if deps_satisfied:
                             ttl_val = lease_ttl if lease_ttl is not None else self.default_lease_ttl

@@ -89,8 +89,7 @@ snap_analyze/
 │       ├── rdf.py             # Radial distribution function g(r)
 │       ├── structure_factor.py# Reciprocal space structure factor S(k)
 │       └── voronoi.py         # Custom 2D Voronoi tessellation and cell metrics
-└── tests/
-    └── test.py                # Package usage testing script
+└── tests/                     # pytest suite, including a run of the example
 ```
 
 ---
@@ -185,6 +184,4 @@ k_values, s_k = ssf.get_1D_Sk()
 To run the test suite:
 ```bash
 pytest tests/
-# or run the included test script directly
-python tests/test.py
 ```

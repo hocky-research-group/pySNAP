@@ -25,6 +25,10 @@ In traditional computational pipelines, managing multi-stage experiments across 
 Step 1: Register and Provision a Remote Cluster
 -----------------------------------------------
 
+Each remote runs its dispatcher with the ``python3`` of a login shell, so that interpreter
+must import ``snap_workflow``: install it there as described in the README
+(``pip install -e ./packages/snap_workflow`` in a clone of pySNAP).
+
 1. **Register the Remote Host**:
 
    Register your remote SSH host globally (in ``~/.config/snap_workflow/remotes.json``):

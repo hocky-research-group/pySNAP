@@ -156,3 +156,38 @@ def test_rename_and_unlink_spoints_convergent_and_exists(sandbox, env_dir):
         new_val=20
     )
 
+
+
+def _reducing_pipeline(env_dir):
+    """Stage 'up' over x and y feeds stage 'down' over y only, so 'down' reduces over x.
+
+    env_dir (str): workflow environment directory from the fixture.
+    """
+    initialize(env_dir)
+    add_stage("up", sbatch_details=None, stage_variables=[], stage_dependencies=[])
+    add_stage("down", sbatch_details=None, stage_variables=[], stage_dependencies=["up"])
+    add_variable("x", ["int"], add_to_stages=["up"], default_val=1)
+    add_variable("y", ["int"], add_to_stages=["up", "down"], default_val=1)
+
+
+def test_overlapping_sweeps_that_reduce_over_different_values_are_refused(sandbox, env_dir):
+    """A shared downstream SPoint can link only one set of upstream points; two sweeps
+    that would give it different sets are refused, and the second is not recorded."""
+    from snap_workflow.core.domain.sweeps import load_sweeps
+    from snap_workflow.utils.exceptions import SweepConflictError
+    _reducing_pipeline(env_dir)
+    add_sweep("first", include_stages=["up", "down"], variable_values={"x": [1, 2], "y": [1]})
+    with pytest.raises(SweepConflictError) as err:
+        add_sweep("second", include_stages=["up", "down"], variable_values={"x": [3, 4], "y": [1]})
+    assert "down" in str(err.value) and "x" in str(err.value) and "first" in str(err.value)
+    assert "second" not in load_sweeps()
+    links = sorted(os.listdir(os.path.join("down", "spoints", "y_1", "up")))
+    assert links == ["x_1", "x_2"]
+
+
+def test_overlapping_sweeps_that_agree_or_do_not_share_a_point_are_allowed(sandbox, env_dir):
+    """The same reduced values, or downstream SPoints that differ, raise no conflict."""
+    _reducing_pipeline(env_dir)
+    add_sweep("first", include_stages=["up", "down"], variable_values={"x": [1, 2], "y": [1]})
+    add_sweep("same", include_stages=["up", "down"], variable_values={"x": [1, 2], "y": [1, 2]})
+    add_sweep("apart", include_stages=["up", "down"], variable_values={"x": [3], "y": [5]})

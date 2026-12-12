@@ -94,6 +94,26 @@ def set_python_cmd(parsed_command, args):
         cfg["default_python_env"] = py_path
         io.save_json(cfg_file, cfg, full_path=True)
         print(f"Updated project default_python_env to '{py_path}'")
+        own = [st for st in load_stages() if _stage_python_path(root, st)]
+        if own:
+            print(f"Stages that set their own python_path keep it: {', '.join(own)}. "
+                  "Run 'workflow python set <path> -s <stage>' to change one.")
+
+
+def _stage_python_path(root, stage):
+    """Interpreter a stage sets for itself, or None if it follows the project.
+
+    root (str): workflow root directory.
+    stage (str): stage name.
+    Returns:
+        str or None: the stage's python_path, unless empty or FIXME.
+    """
+    try:
+        env_data = io.load_config(os.path.join(root, stage, "env"), full_path=True)
+    except Exception:
+        return None
+    value = env_data.get("python_path")
+    return value if value and value != "FIXME" else None
 
 
 def help_python_cmd(parsed_command, args):

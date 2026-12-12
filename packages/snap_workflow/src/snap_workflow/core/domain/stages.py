@@ -89,7 +89,6 @@ def make_new_stage_files(stage_name, sbatch_details=None):
 
     os.makedirs(os.path.join(stage_dir, SPOINTS), exist_ok=True)
 
-    default_python = path.load_python_path(stage=stage_name)
     try:
         local_config = io.load_json(LOCAL_CONFIG)
         default_setup = local_config.get("default_setup_cmds", local_config.get("default_activate_cmd", []))
@@ -107,7 +106,7 @@ def make_new_stage_files(stage_name, sbatch_details=None):
     env_yml = os.path.join(root, stage_name, "env.yml")
     if not os.path.isfile(env_json) and not os.path.isfile(env_yaml) and not os.path.isfile(env_yml):
         env_data = {
-            "python_path": default_python if default_python else "",
+            "python_path": "",  # empty: follow the project, then the global interpreter
             "setup_cmds": default_setup,
             "spoints_per_sbatch": 1,
             "chained_submissions": 1,

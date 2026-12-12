@@ -159,7 +159,11 @@ class SlurmDispatcher(BaseDispatcher):
 
         python_path = env_data.get("python_path")
         if not python_path or python_path == "FIXME":
-            python_path = "python3"
+            # Same order as spoint.sh: stage, then project, then global, then python3.
+            try:
+                python_path = path.load_python_path(stage=stage)
+            except Exception:
+                python_path = "python3"
 
         assigned_list = task.get("assigned_spoints") or [rel_spoint_path]
         assigned_str = ",".join(assigned_list)

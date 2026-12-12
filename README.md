@@ -81,3 +81,7 @@ If you only need specific components, you can install them separately:
 * **`snap_simulate` depends on `snap_workflow`**: It is built to parse the nested parameter models (`System_Params`) defined by `snap_workflow` to construct system topologies and execute declarative simulation integrators.
 
 
+
+## License
+
+pySNAP is released under the MIT License; see [LICENSE](LICENSE).

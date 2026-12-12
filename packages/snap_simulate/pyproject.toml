@@ -5,6 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "snap_simulate"
 version = "0.0.1"
+license = { text = "MIT" }
+classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
     "snap_workflow",
     "snap_analyze",

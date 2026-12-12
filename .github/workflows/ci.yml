@@ -141,7 +141,7 @@ jobs:
       - name: Look for build output in the index
         run: |
           found=$(git ls-files | grep -v '/docs/build/html/' \
-            | grep -E '(^|/)(build|dist)/|\.egg-info/|(^|/)__pycache__/|\.py[cod]$|\.so$' || true)
+            | grep -E '(^|/)(build|dist)/|\.egg-info/|(^|/)__pycache__/|\.py[cod]$|\.so$|(^|/)\.testmondata|(^|/)\.pytest_cache/|(^|/)\.coverage' || true)
           if [ -n "$found" ]; then
             echo "$(echo "$found" | wc -l) build files are tracked; remove them with git rm --cached and ignore them:"
             echo "$found" | head -50

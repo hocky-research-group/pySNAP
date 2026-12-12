@@ -7,6 +7,10 @@ name = "snap_analyze"
 version = "0.0.1"
 dependencies = [
     "scipy",
+    "numpy",
+    "gsd",
+    "matplotlib",
+    "networkx",
 ]
 
 [tool.setuptools]

@@ -32,12 +32,17 @@ The following table lists all key classes and functions exposed directly in the 
 ## Installation
 
 ### 1. Unified Suite (pySNAP)
-To install the complete suite with both packages:
+To install the complete suite (`snap_workflow`, `snap_analyze`, `snap_simulate`, and the
+`pySNAP` namespace):
 ```bash
-git clone https://github.com/tanner/pySNAP.git
+git clone https://github.com/hocky-research-group/pySNAP.git
 cd pySNAP
-pip install ./packages/snap_workflow ./packages/snap_simulate .
+pip install .
 ```
+
+`snap_simulate` drives HOOMD-blue, which is distributed through conda-forge rather than
+PyPI; install it first (`conda install -c conda-forge hoomd`) in the environment pySNAP
+goes into. `snap_workflow` and `snap_analyze` work without it.
 
 
 ### 2. Standalone Installations
@@ -51,9 +56,11 @@ If you only need specific components, you can install them separately:
 
 * **Declarative HOOMD Wrappers (`snap_simulate`)**:
   ```bash
-  pip install ./packages/snap_simulate
+  pip install ./packages/snap_workflow ./packages/snap_analyze ./packages/snap_simulate
   ```
-  *(Exposes `import snap_simulate` and automatically installs `snap_workflow` as a dependency).*
+  *(Exposes `import snap_simulate`. Its dependencies `snap_workflow` and `snap_analyze` are
+  not on PyPI, so they are installed from this checkout in the same command; HOOMD-blue
+  comes from conda-forge, as above).*
 
 ---
 

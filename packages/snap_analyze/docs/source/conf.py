@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.abspath('../../src'))
 project = 'snap_analyze'
 copyright = '2026, Tanner A. Wilcoxson'
 author = 'Tanner A. Wilcoxson'
-release = '0.0.1'
+release = '1.0.0'
 
 # -- General configuration ---------------------------------------------------
 extensions = [

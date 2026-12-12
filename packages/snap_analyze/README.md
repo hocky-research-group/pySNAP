@@ -76,6 +76,8 @@ snap_analyze/
 │   └── source/
 │       ├── conf.py
 │       └── index.rst
+├── examples/
+│   └── example_structure.py   # Runnable g(r), S(k) and bond-network example
 ├── src/
 │   └── snap_analyze/          # Core package source code
 │       ├── __init__.py        # Package exports
@@ -94,6 +96,14 @@ snap_analyze/
 ---
 
 ## Quick Start Examples
+
+`examples/example_structure.py` runs as is, with no simulation output: it computes g(r) and S(k) for an ideal gas and a jittered cubic lattice and recovers molecules and clusters from static and dynamic bonds, printing each result beside its analytic value and saving `structure_example.png`.
+
+```bash
+python examples/example_structure.py
+```
+
+The snippets below show each tool on a trajectory; `trajectory_frames` stands for the positions read from a GSD file with `gsd.hoomd.open`.
 
 ### 1. Radial Distribution Function $g(r)$
 ```python

@@ -32,17 +32,19 @@ def test_variables():
     assert parse_math("2 * var_a ^ 2", {"var_a": 3}) == 18
 
 def test_functions():
-    assert parse_math("sin(pi/2)") == 1
+    # Only sqrt and exact integer operations are correctly rounded on every platform;
+    # other math-library results may differ from the exact value in the last bit.
+    assert parse_math("sin(pi/2)") == pytest.approx(1)
     assert parse_math("cos(0)") == 1
     assert parse_math("tan(0)") == 0
-    assert parse_math("ln(e)") == 1
-    assert parse_math("log(e)") == 1
-    assert parse_math("log10(100)") == 2
-    assert parse_math("log2(8)") == 3
+    assert parse_math("ln(e)") == pytest.approx(1)
+    assert parse_math("log(e)") == pytest.approx(1)
+    assert parse_math("log10(100)") == pytest.approx(2)
+    assert parse_math("log2(8)") == pytest.approx(3)
     assert parse_math("exp(0)") == 1
-    assert parse_math("exp2(3)") == 8
+    assert parse_math("exp2(3)") == pytest.approx(8)
     assert parse_math("sqrt(16)") == 4
-    assert parse_math("cbrt(27)") == 3
+    assert parse_math("cbrt(27)") == pytest.approx(3)
     assert parse_math("abs(-5)") == 5
     assert parse_math("fabs(-5.5)") == 5.5
     assert parse_math("floor(3.7)") == 3

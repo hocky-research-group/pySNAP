@@ -114,6 +114,50 @@ def help_workflow_cmd():
     print("  help              Show this help message")
 
 
+HELP_FLAGS = ("-h", "--help")
+
+# Usage for commands that have no 'help' subcommand of their own.
+COMMAND_USAGE = {
+    "init": "Usage: workflow init [--format json|yaml]\n\n"
+            "Initialize a new workflow project in the current directory.",
+    "zip": "Usage: workflow zip <filename> [--stage S,...] [--sweep W]\n\n"
+           "Package workflow data into an archive.",
+    "local": "Usage: workflow local auto [--stage S,...] [--sweep W,...] [--exclude-stage XS,...] [--exclude-sweep XW,...]\n\n"
+             "Run the automated scheduler and dispatcher on this machine.",
+    "auto": "Usage: workflow auto [target] [--stage S,...] [--sweep W,...] [--exclude-stage XS,...] [--exclude-sweep XW,...]\n\n"
+            "Run the automated scheduler and dispatcher on target: 'local' (the default)\n"
+            "or a remote registered with 'workflow remote add'.",
+    "server": "Usage: workflow server <command> [options]\n\n"
+              "Commands:\n"
+              "  start [--port P] [--host H] [--debug]   Run the manager server in the foreground\n"
+              "  status                                  Print the manager server's status\n"
+              "  auto [target] [--stage S,...] [--sweep W,...] [--exclude-stage XS,...] [--exclude-sweep XW,...]\n"
+              "                                          Run the scheduler and dispatcher\n"
+              "  reserve <remote> <profile> [options]    Submit a Slurm worker reservation\n"
+              "  shutdown                                Stop the manager server",
+    "data": "Usage: workflow data collect [--stage S,...] [--sweep W]\n\n"
+            "Aggregate simulation results.",
+    "params": "Usage: workflow params <set|convert> [--format json|yaml]\n\n"
+              "  set       Set the default parameter file format\n"
+              "  convert   Convert existing parameter files to the format",
+}
+
+
+def print_command_help(command_name, cmd_map):
+    """Print usage for one command without running it.
+
+    command_name (str): the word after ``workflow``.
+    cmd_map (dict): command name to handler, for commands with a 'help' subcommand.
+    """
+    if command_name in COMMAND_USAGE:
+        print(COMMAND_USAGE[command_name])
+    elif command_name in cmd_map:
+        print(f"Usage: workflow {command_name} <subcommand> [options]\n")
+        cmd_map[command_name](f"workflow {command_name}", ["help"])
+    else:
+        help_workflow_cmd()
+
+
 def main(command_name=None, args=None):
     setup_logging()
     import os
@@ -157,6 +201,10 @@ def main(command_name=None, args=None):
         "auto": main_auto,
     }
 
+    if command_name in cmd_map and command_name != "_complete" and any(
+            a in HELP_FLAGS for a in (args or [])):
+        print_command_help(command_name, cmd_map)
+        sys.exit(0)
     if command_name in cmd_map:
         cmd_map[command_name](f"workflow {command_name}", args)
     else:

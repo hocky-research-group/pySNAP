@@ -7,6 +7,28 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../s
 
 import snap_workflow.core as wf
 
+# Body of every stage script. Each spoint records its variable values and the upstream
+# results it can see. An upstream stage appears inside the spoint directory under its own
+# name: a link to one upstream spoint when the two stages share all of the upstream's
+# variables, or a directory holding one link per combination of the upstream variables
+# this stage lacks (a reduction over those variables).
+STAGE_SCRIPT = """\
+import json
+from pathlib import Path
+
+from snap_workflow import SPoint_Manager
+
+with SPoint_Manager() as sm:
+    here = Path(sm.main_dir)
+    variables = sm.load_params().variables
+    inputs = sorted(str(p.parent.relative_to(here))
+                    for pattern in ("*/result.json", "*/*/result.json")
+                    for p in here.glob(pattern))
+    record = {{"stage": "{stage}", "variables": variables, "inputs": inputs}}
+    (here / "result.json").write_text(json.dumps(record, indent=2, default=str))
+"""
+
+
 def main():
     # Define and clean the target directory
     target_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "example_A"))
@@ -18,10 +40,8 @@ def main():
     os.chdir(target_dir)
     print(f"Initializing workflow inside: {target_dir}")
 
-    # Initialize the workflow. We use a dummy directory for python environment
-    dummy_env = os.path.join(target_dir, ".dummy_env")
-    os.makedirs(dummy_env, exist_ok=True)
-    wf.initialize(dummy_env)
+    # Initialize the workflow; its stage scripts run with the interpreter running this setup.
+    wf.initialize(sys.executable)
 
     # 1. Add variables
     print("Registering variables...")
@@ -30,10 +50,14 @@ def main():
     wf.add_variable("time_step", ["float"])
 
     # 2. Add 4 linearly dependent stages
-    # - domain_discretizer (Pre-processing: generates geometry grid)
-    # - navier_stokes_solver (Solver: simulates flow dynamics)
-    # - vortex_detector (Post-processing: filters vortex cores)
-    # - render_engine (Visualization: renders outputs)
+    # - domain_discretizer (Pre-processing: generates geometry grid), one per mesh_size
+    # - navier_stokes_solver (Solver: simulates flow dynamics); each run uses the grid of
+    #   its mesh_size
+    # - vortex_detector (Post-processing: filters vortex cores), one per reynolds_number,
+    #   reducing over the solver runs at every mesh_size and time_step
+    # - render_engine (Visualization: renders outputs), one per mesh_size, reducing over
+    #   the vortex detections at every reynolds_number
+    # A downstream point becomes runnable once every upstream point it uses is complete.
     print("Creating stages...")
     wf.add_stage(
         stage_name="domain_discretizer",
@@ -59,6 +83,10 @@ def main():
         stage_variables=["mesh_size"],
         stage_dependencies=["vortex_detector"]
     )
+
+    for stage in ["domain_discretizer", "navier_stokes_solver", "vortex_detector", "render_engine"]:
+        with open(os.path.join(stage, f"{stage}.py"), "w") as f:
+            f.write(STAGE_SCRIPT.format(stage=stage))
 
     # 3. Add two different matrix sweeps
     print("Setting up sweeps...")
@@ -86,6 +114,12 @@ def main():
 
     print("\nWorkflow setup successfully completed in stage-oriented layout!")
     print(f"Root: {target_dir}")
+    print("Run every point, stage by stage, from that directory:")
+    print("  workflow spoint submit -s domain_discretizer")
+    print("  workflow spoint submit -s navier_stokes_solver")
+    print("  workflow spoint submit -s vortex_detector")
+    print("  workflow spoint submit -s render_engine")
+    print("Each spoint writes result.json with its variables and the upstream results it used.")
 
 if __name__ == "__main__":
     main()

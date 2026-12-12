@@ -1,0 +1,169 @@
+name: CI
+
+# Installs pySNAP by running the README's installation instructions verbatim in fresh
+# environments, imports what each install promises, and runs the test suites. A broken
+# install command, a dependency a package imports but does not declare, or a clone URL
+# that points elsewhere fails here.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readme-pip-install:
+    # Without HOOMD-blue: snap_workflow and snap_analyze must install and import from
+    # pip alone. snap_simulate installs here but needs HOOMD-blue to import.
+    name: README install with pip (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: README clone URL is this repository
+        run: grep -q "git clone https://github.com/${{ github.repository }}.git" README.md
+
+      - name: Unified suite, as the README says
+        run: |
+          bash .github/scripts/readme_block.sh README.md "### 1. Unified Suite (pySNAP)" \
+            | grep -v -e '^git clone ' -e '^cd ' > "$RUNNER_TEMP/unified.sh"
+          cat "$RUNNER_TEMP/unified.sh"
+          python -m venv "$RUNNER_TEMP/unified"
+          source "$RUNNER_TEMP/unified/bin/activate"
+          set -euo pipefail
+          source "$RUNNER_TEMP/unified.sh"
+          python -c "import snap_workflow, snap_analyze"
+          workflow --help > /dev/null
+
+      - name: Standalone snap_workflow, as the README says
+        run: |
+          bash .github/scripts/readme_block.sh README.md \
+            "* **General Workflow Manager (\`snap_workflow\`)**:" > "$RUNNER_TEMP/workflow.sh"
+          cat "$RUNNER_TEMP/workflow.sh"
+          python -m venv "$RUNNER_TEMP/standalone"
+          source "$RUNNER_TEMP/standalone/bin/activate"
+          set -euo pipefail
+          source "$RUNNER_TEMP/workflow.sh"
+          python -c "import snap_workflow"
+          workflow --help > /dev/null
+
+      - name: Each package's own README install
+        run: |
+          set -euo pipefail
+          for spec in "snap_workflow|## Installation" \
+                      "snap_analyze|To install \`snap_analyze\` locally in editable mode:" \
+                      "snap_simulate|To clone and install \`snap_simulate\` locally in editable mode:"; do
+            pkg=${spec%%|*}; line=${spec#*|}
+            bash .github/scripts/readme_block.sh "packages/$pkg/README.md" "$line" \
+              | grep -v -e '^git clone ' -e '^cd ' > "$RUNNER_TEMP/$pkg.sh"
+            echo "== $pkg"; cat "$RUNNER_TEMP/$pkg.sh"
+            python -m venv "$RUNNER_TEMP/venv_$pkg"
+            ( source "$RUNNER_TEMP/venv_$pkg/bin/activate"; source "$RUNNER_TEMP/$pkg.sh"
+              python -c "import importlib.metadata as m; m.version('$pkg')" )
+          done
+          for f in packages/*/README.md; do
+            grep -q "git clone https://github.com/${{ github.repository }}.git" "$f" || { echo "$f clones elsewhere"; exit 1; }
+          done
+
+      - name: Tests of the packages that need no HOOMD-blue
+        run: |
+          source "$RUNNER_TEMP/unified/bin/activate"
+          pip install pytest pytest-cov
+          python -m pytest -p no:cacheprovider packages/snap_workflow/tests
+          python -m pytest -p no:cacheprovider packages/snap_analyze/tests
+
+  readme-conda-install:
+    # With HOOMD-blue from conda-forge, the only distribution of it: every package and
+    # the pySNAP namespace must import, and the full test suites run.
+    name: README install with HOOMD-blue (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          activate-environment: pysnap
+          python-version: "3.12"
+
+      - name: HOOMD-blue
+        run: conda install -y -c conda-forge hoomd gsd numpy pytest pytest-cov
+
+      - name: Unified suite, as the README says
+        run: |
+          set -euo pipefail
+          bash .github/scripts/readme_block.sh README.md "### 1. Unified Suite (pySNAP)" \
+            | grep -v -e '^git clone ' -e '^cd ' > "$RUNNER_TEMP/unified.sh"
+          source "$RUNNER_TEMP/unified.sh"
+          python -c "import pySNAP, snap_workflow, snap_analyze, snap_simulate, snap_simulate.hoomd"
+          workflow --help > /dev/null
+
+      - name: Tests
+        run: |
+          python -m pytest -p no:cacheprovider packages/snap_workflow/tests
+          python -m pytest -p no:cacheprovider packages/snap_analyze/tests
+          python -m pytest -p no:cacheprovider packages/snap_simulate/tests
+          python -m pytest -p no:cacheprovider tests
+
+  tracked-build-files:
+    name: No build artifacts under version control
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look for build output in the index
+        run: |
+          found=$(git ls-files \
+            | grep -E '(^|/)(build|dist)/|\.egg-info/|(^|/)__pycache__/|\.py[cod]$|\.so$|(^|/)\.testmondata|(^|/)\.pytest_cache/|(^|/)\.coverage' || true)
+          if [ -n "$found" ]; then
+            echo "$(echo "$found" | wc -l) build files are tracked; remove them with git rm --cached and ignore them:"
+            echo "$found" | head -50
+            exit 1
+          fi
+
+  docs:
+    name: Documentation builds as GitHub Pages builds it
+    # Same commands as docs.yml, which deploys from main, so a docs error fails here first.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install sphinx furo gsd pyyaml numpy
+          pip install -e packages/snap_workflow
+          pip install -e packages/snap_simulate --no-deps
+          pip install -e packages/snap_analyze
+      - name: Build
+        run: |
+          sphinx-build -b html packages/snap_workflow/docs/source _site/workflow -W
+          sphinx-build -b html packages/snap_simulate/docs/source _site/simulate -W
+          sphinx-build -b html packages/snap_analyze/docs/source _site/analyze -W

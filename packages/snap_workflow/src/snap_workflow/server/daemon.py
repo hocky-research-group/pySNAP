@@ -483,7 +483,7 @@ def run_server_foreground(host="127.0.0.1", port=0, debug=False):
     with open(info_path, "w") as f:
         json.dump(server_info, f, indent=4)
 
-    logger.info("[STARTUP] Manager server started on %s. Token: %s", url, server.token)
+    logger.info("[STARTUP] Manager server started on %s; access token in %s", url, info_path)
     print(f"Manager server is running on {url}")
     print("Press Ctrl+C to stop the manager server.")
 

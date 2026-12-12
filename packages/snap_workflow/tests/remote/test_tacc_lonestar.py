@@ -18,12 +18,13 @@ from snap_workflow.remote.ssh import run_remote_python, run_remote_bash
 
 # ==============================================================================
 # TACC Lonestar Integration Test Configuration
-# Edit the variables below to match your TACC Lonestar workspace configuration.
+# Set LONESTAR_WORK_PATH and LONESTAR_PYTHON for your TACC Lonestar workspace, or edit
+# the variables below.
 # ==============================================================================
 REMOTE_NAME = "Lonestar"        # Global remote name registered via 'workflow remote add'
-REMOTE_WORK_PATH = "/work/07828/taw2983/ls6/test_snap_lonestar"  # Target test directory on Lonestar
+REMOTE_WORK_PATH = os.environ.get("LONESTAR_WORK_PATH", "")  # Target test directory on Lonestar
 WORKER_PROFILE = "worker_profile"     # Slurm profile name on cluster (e.g. 'template', 'worker_profile')
-REMOTE_PYTHON_CMD = "/work/07828/taw2983/ls6/miniforge3/envs/pySNAP/bin/python"   # Python executable / env on Lonestar
+REMOTE_PYTHON_CMD = os.environ.get("LONESTAR_PYTHON", "")   # Python executable / env on Lonestar
 POLL_TIMEOUT_SECONDS = 3600      # Max time to wait for Slurm queueing & execution
 
 # Enable tests only when explicitly invoked via environment variable
@@ -34,8 +35,25 @@ pytestmark = [
     pytest.mark.skipif(
         not RUN_LONESTAR,
         reason="TACC Lonestar integration tests are skipped by default. Set RUN_LONESTAR_TESTS=1 to run."
-    )
+    ),
+    pytest.mark.skipif(
+        RUN_LONESTAR and not (REMOTE_WORK_PATH and REMOTE_PYTHON_CMD),
+        reason="Set LONESTAR_WORK_PATH and LONESTAR_PYTHON to your Lonestar workspace and Python."
+    ),
 ]
+
+
+def _copy_env_fixture(src_env, env_file):
+    """Copy the stage env.json fixture and point it at the Lonestar Python.
+
+    src_env (str): path of the fixture env.json.
+    env_file (str): path of the stage's env.json to write.
+    """
+    with open(src_env, "r") as f:
+        env_data = json.load(f)
+    env_data["python_path"] = REMOTE_PYTHON_CMD
+    with open(env_file, "w") as f:
+        json.dump(env_data, f, indent=4)
 
 
 def check_lonestar_ssh():
@@ -191,7 +209,7 @@ def test_tacc_lonestar_slurm_worker_execution(sandbox, workflow_server):
     src_env = os.path.join(os.path.dirname(__file__), "fixtures", "env.json")
     env_file = os.path.join(sandbox, "stage1", "env.json")
     if os.path.isfile(src_env):
-        shutil.copy(src_env, env_file)
+        _copy_env_fixture(src_env, env_file)
     else:
         with open(env_file, "r") as f:
             env_data = json.load(f)
@@ -269,7 +287,7 @@ def test_tacc_lonestar_autosubmit_orchestrator(sandbox, workflow_server):
     src_env = os.path.join(os.path.dirname(__file__), "fixtures", "env.json")
     env_file = os.path.join(sandbox, "stage1", "env.json")
     if os.path.isfile(src_env):
-        shutil.copy(src_env, env_file)
+        _copy_env_fixture(src_env, env_file)
     else:
         with open(env_file, "r") as f:
             env_data = json.load(f)

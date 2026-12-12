@@ -88,17 +88,14 @@ def get_complexes(num_particles, particle_typeIDs, bond_groups, return_type_info
 
     if return_type_info:
         comp_typeIDs = np.zeros(num_complexes, dtype=int)
-        comp_types = set()
+        comp_types = dict()
         ordered_comp_types = list()
         for i, comp in enumerate(complexes):
             comp_type = tuple(particle_typeIDs[comp])
-            if comp_type in comp_types:
-                comp_typeID = len(comp_types) - 1
-            else:
-                comp_typeID = len(comp_types)
-                comp_types.add(comp_type)
+            if comp_type not in comp_types:
+                comp_types[comp_type] = len(ordered_comp_types)
                 ordered_comp_types.append(comp_type)
-            comp_typeIDs[i] = comp_typeID
+            comp_typeIDs[i] = comp_types[comp_type]
         return comp_IDs, (comp_typeIDs, ordered_comp_types)
 
     return comp_IDs

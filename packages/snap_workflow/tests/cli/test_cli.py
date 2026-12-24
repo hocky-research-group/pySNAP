@@ -143,6 +143,21 @@ def test_cli_reset(sandbox, env_dir):
     main_spoint("workflow spoint", ["reset", "sweep1", "--hard", "--force"])
 
 
+@pytest.mark.parametrize("force_flag", ["-f", "--force"])
+def test_forced_reset_runs_without_a_prompt(sandbox, env_dir, force_flag):
+    """A forced reset is a hard reset that never asks, so scripts can run it."""
+    initialize(env_dir)
+    add_stage("stage1", sbatch_details=None, stage_variables=["x"], stage_dependencies=[])
+    add_variable("x", ["int"], add_to_stages=["stage1"], default_val=5)
+    add_sweep("sweep1", include_stages=["stage1"], variable_values={"x": [5]})
+
+    no_terminal = AssertionError("a forced reset asked for confirmation")
+    with patch('builtins.input', side_effect=no_terminal), \
+            patch('snap_workflow.cli.spoint.sweep_tools.reset_sweep') as reset_sweep:
+        main_spoint("workflow spoint", ["reset", "-w", "sweep1", force_flag])
+    reset_sweep.assert_called_once_with("sweep1", hard=True)
+
+
 def test_cli_python(sandbox, env_dir, capsys):
     initialize(env_dir)
     add_stage("stage1", sbatch_details=None, stage_variables=[], stage_dependencies=[])

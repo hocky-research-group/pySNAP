@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper given under preferred-citation."
+authors:
+  - family-names: Wilcoxson
+    given-names: Tanner A.
+  - family-names: Hocky
+    given-names: Glen M.
+license: MIT
+title: "pySNAP: Simulation and Network Assembly Pipelines"
+abstract: "Python packages to build HOOMD-blue simulations of dynamically bonded soft materials from parameter files, run parameter sweeps locally or on HPC clusters, and analyze the resulting trajectories."
+version: 1.0.0
+repository-code: "https://github.com/hocky-research-group/pySNAP"
+keywords: [molecular dynamics, dynamic bonding, soft matter, HOOMD-blue, workflow]
+preferred-citation:
+  type: article
+  title: "Simulation and Network Assembly Pipelines for Dynamically Bonded Soft Materials"
+  authors:
+    - family-names: Wilcoxson
+      given-names: Tanner A.
+    - family-names: Li
+      given-names: Tianhao
+    - family-names: Holoman
+      given-names: Tyla R.
+    - family-names: Mitra
+      given-names: Gaurav
+    - family-names: Truskett
+      given-names: Thomas M.
+    - family-names: Hocky
+      given-names: Glen M.
+  year: 2026
+  journal: arXiv
+  identifiers:
+    - type: other
+      value: "arXiv:2609.21204"
+  url: "https://arxiv.org/abs/2609.21204"

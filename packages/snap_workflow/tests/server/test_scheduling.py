@@ -182,11 +182,11 @@ def test_remote_configs_and_spawning(sandbox, env_dir, tmp_path):
             mock_res_add = MagicMock()
             mock_res_add.stdout = "ok\n"
             mock_run_add.return_value = mock_res_add
-            remote_add_cmd("workflow remote add", ["my_workstation", "--host", "tanner@workstation.local"])
+            remote_add_cmd("workflow remote add", ["my_workstation", "--host", "user@workstation.local"])
         
         global_data = load_global_remotes()
         assert "my_workstation" in global_data
-        assert global_data["my_workstation"]["host"] == "tanner@workstation.local"
+        assert global_data["my_workstation"]["host"] == "user@workstation.local"
         
         from snap_workflow.utils.version import __version__ as local_ver
 
@@ -202,12 +202,12 @@ def test_remote_configs_and_spawning(sandbox, env_dir, tmp_path):
             return mock_res
 
         with patch("subprocess.run", side_effect=mock_ssh_run) as mock_run:
-            remote_setup_cmd("workflow remote setup", ["my_workstation", "--path", "/home/tanner/sims"])
+            remote_setup_cmd("workflow remote setup", ["my_workstation", "--path", "/home/user/sims"])
             assert mock_run.called
             
         local_data = load_local_remotes()
         assert "my_workstation" in local_data
-        assert local_data["my_workstation"]["path"] == "/home/tanner/sims"
+        assert local_data["my_workstation"]["path"] == "/home/user/sims"
 
         from snap_workflow.cli.server import server_reserve_cmd
         with pytest.raises(ValueError) as exc:
@@ -307,13 +307,20 @@ def test_remote_workstation_auto_scheduling(sandbox, env_dir, workflow_server):
     with open(SERVER_INFO, "w") as f:
         json.dump(server_info, f)
 
-    with patch("snap_workflow.remote.exec.has_slurm", return_value=False), \
-         patch("snap_workflow.remote.io.load_global_remotes", return_value={"Workstation": {"host": "Lab_Main"}}), \
-         patch("snap_workflow.remote.io.load_local_remotes", return_value={"Workstation": {"path": "Research/polypatch"}}), \
-         patch("snap_workflow.remote.tunnels.ensure_remote_tunnel"), \
+    # Patch the names where snap_workflow.remote.auto looks them up: it imports them
+    # into its own namespace, so patching their home modules would not reach it.
+    with patch("snap_workflow.remote.auto.has_slurm", return_value=False), \
+         patch("snap_workflow.remote.auto.load_global_remotes", return_value={"Workstation": {"host": "Lab_Main"}}), \
+         patch("snap_workflow.remote.auto.load_local_remotes", return_value={"Workstation": {"path": "Research/polypatch"}}), \
+         patch("snap_workflow.remote.auto.ensure_remote_tunnel"), \
          patch("subprocess.run") as mock_ssh_run:
         server_auto_cmd("workflow server auto", ["Workstation"])
         assert mock_ssh_run.called
         call_args = mock_ssh_run.call_args[0][0]
         assert "Lab_Main" in call_args
         assert any("snap_workflow.dispatcher" in a for a in call_args)
+        # The remote runs its own installed snap_workflow, as Slurm targets do; a path
+        # into one user's checkout would work only on that user's machine.
+        remote_cmd = call_args[-1]
+        assert "PYTHONPATH" not in remote_cmd
+        assert "/home/" not in remote_cmd

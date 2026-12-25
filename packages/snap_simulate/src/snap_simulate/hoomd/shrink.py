@@ -1,4 +1,3 @@
-import hoomd
 import numpy as np
 import snap_simulate
 
@@ -21,6 +20,7 @@ def shrink_box(
 
     Accepts parameters either via a nested ``params`` dictionary/object or via direct kwargs.
     """
+    import hoomd
     box_cfg = {}
     shrink_cfg = {}
 

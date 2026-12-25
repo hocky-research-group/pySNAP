@@ -9,8 +9,11 @@ from snap_workflow.cli.prompts import get_existing_sweep_name, get_existing_stag
 
 def reset_spoint_cmd(parsed_command, args):
     args, kwargs = parse_remaining(args)
-    hard = kwargs.pop("hard", False) or kwargs.pop("f", False) or kwargs.pop("force", False)
-    force = kwargs.pop("f", False) or kwargs.pop("force", False)
+    # -f/--force is a hard reset without the confirmation prompt.
+    force_short = kwargs.pop("f", False)
+    force_long = kwargs.pop("force", False)
+    force = bool(force_short or force_long)
+    hard = kwargs.pop("hard", False) or force
 
     sweep_name = kwargs.pop("w", kwargs.pop("sweep", None))
     stage_name = kwargs.pop("s", kwargs.pop("stage", None))

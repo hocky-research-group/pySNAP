@@ -351,3 +351,32 @@ def test_api_tasks_lifecycle_endpoints(sandbox, env_dir, workflow_server):
     })
     assert complete_resp["status"] == "ok"
     assert status.load_status(sp_path) == "complete"
+
+
+def test_foreground_server_keeps_its_token_out_of_the_log(sandbox, env_dir, caplog):
+    """The access token authorizes every request to the manager server, and logs are
+    shared, copied and pasted into issues; it belongs only in the server-info file,
+    which clients read."""
+    import logging
+    from snap_workflow.server import daemon
+    from snap_workflow.utils.constants import SERVER_INFO
+
+    initialize(env_dir)
+    seen = {}
+
+    def stop_at_once(server):
+        """Record what clients would read, then stop as Ctrl+C would."""
+        with open(SERVER_INFO) as f:
+            seen["info_token"] = json.load(f)["token"]
+        seen["token"] = server.token
+        raise KeyboardInterrupt
+
+    with caplog.at_level(logging.DEBUG), \
+         patch.object(daemon.WorkflowServer, "serve_forever", autospec=True,
+                      side_effect=stop_at_once):
+        daemon.run_server_foreground("127.0.0.1", 0)
+
+    token = seen["token"]
+    assert token and seen["info_token"] == token
+    assert caplog.records, "the server logged nothing; the test would pass vacuously"
+    assert all(token not in r.getMessage() for r in caplog.records)

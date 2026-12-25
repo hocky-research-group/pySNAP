@@ -18,6 +18,10 @@ class SweepAlreadyExistsError(WorkflowError, ValueError):
     """Raised when attempting to add a sweep that already exists."""
     pass
 
+class SweepConflictError(WorkflowError, ValueError):
+    """Raised when two sweeps would link different upstream points into one SPoint."""
+    pass
+
 class VariableAlreadyExistsError(WorkflowError, ValueError):
     """Raised when attempting to add a variable that already exists."""
     pass

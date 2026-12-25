@@ -56,8 +56,9 @@ def run_remote_auto(target="local", stages="", sweeps="", exclude_stages="", exc
             # Remote workstation: run dispatcher on remote target over SSH with login environment
             parsed_url = urllib.parse.urlparse(url)
             server_port = parsed_url.port or 8080
+            # The remote's login python3 must import snap_workflow (pip install there),
+            # as for Slurm targets.
             remote_cmd = (
-                f"export PYTHONPATH=/home/tanner/pySNAP/packages/snap_workflow/src:$PYTHONPATH && "
                 f"cd {remote_path} && "
                 f"(python3 -u -m snap_workflow.dispatcher http://127.0.0.1:{server_port} {token} --host {target}"
             )

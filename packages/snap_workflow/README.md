@@ -26,9 +26,9 @@ A Python-based parametric workflow manager for running large-scale computational
 ## Installation
 
 ```bash
-git clone https://github.com/tanner/snap_workflow.git
-cd snap_workflow
-pip install -e .
+git clone https://github.com/hocky-research-group/pySNAP.git
+cd pySNAP
+pip install -e ./packages/snap_workflow
 ```
 
 This installs the `workflow` command-line tool and the `snap_workflow` Python package.
@@ -53,7 +53,7 @@ Or run `workflow autocomplete [bash|zsh]` for on-demand instructions.
 
 ### Requirements
 
-- Python ≥ 3.8
+- Python ≥ 3.11
 - PyYAML (optional, required if using YAML format preferences)
 
 ## Quick Start
@@ -298,7 +298,14 @@ See [examples/setup_example.py](examples/setup_example.py) for a complete progra
 
 ```bash
 python examples/setup_example.py
+cd examples/example_A
+workflow spoint submit -s domain_discretizer
+workflow spoint submit -s navier_stokes_solver
+workflow spoint submit -s vortex_detector
+workflow spoint submit -s render_engine
 ```
+
+Every spoint writes `result.json` with its variable values and the upstream results it used. `vortex_detector` and `render_engine` reduce over upstream variables they do not carry; see the stage-dependencies tutorial in the documentation.
 
 ## Running Tests
 

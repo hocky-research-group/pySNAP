@@ -25,6 +25,10 @@ def is_ssh_reachable():
 
 import tempfile
 
+# Command that runs a Python able to import snap_workflow on Lab_Main, for example
+# "python3" when it is installed there or "PYTHONPATH=<checkout>/packages/snap_workflow/src python3".
+REMOTE_PYTHON = os.environ.get("SNAP_WORKFLOW_REMOTE_PYTHON", "python3")
+
 # Gate these integration tests: skip if Lab_Main is not reachable.
 pytestmark = pytest.mark.skipif(
     not is_ssh_reachable(),
@@ -55,9 +59,9 @@ def setup_remote_test_env(remote_path):
         "ssh", "Lab_Main",
         f"python3 -c \"import json, os; "
         f"p1=os.path.expanduser('{resolved_path}/stage1/env.json'); "
-        f"data1=json.load(open(p1)) if os.path.exists(p1) else {{}}; data1['python_path']='PYTHONPATH=/home/tanner/pySNAP/packages/snap_workflow/src:$PYTHONPATH python3'; json.dump(data1, open(p1, 'w')); "
+        f"data1=json.load(open(p1)) if os.path.exists(p1) else {{}}; data1['python_path']='{REMOTE_PYTHON}'; json.dump(data1, open(p1, 'w')); "
         f"p2=os.path.expanduser('{resolved_path}/.workflow/config.json'); "
-        f"data2=json.load(open(p2)) if os.path.exists(p2) else {{}}; data2['python_path']='PYTHONPATH=/home/tanner/pySNAP/packages/snap_workflow/src:$PYTHONPATH python3'; json.dump(data2, open(p2, 'w'))\""
+        f"data2=json.load(open(p2)) if os.path.exists(p2) else {{}}; data2['python_path']='{REMOTE_PYTHON}'; json.dump(data2, open(p2, 'w'))\""
     ]
     subprocess.run(modify_cmd, check=True)
     return resolved_path
@@ -183,7 +187,7 @@ def test_remote_worker_tunnel(sandbox, env_dir, workflow_server):
                 "Lab_Main",
                 (
                     f"cd {resolved_path} && "
-                    f"PYTHONPATH=/home/tanner/pySNAP/packages/snap_workflow/src:$PYTHONPATH python3 -u -m snap_workflow.dispatcher.runner http://127.0.0.1:{port} {token} "
+                    f"{REMOTE_PYTHON} -u -m snap_workflow.dispatcher.runner http://127.0.0.1:{port} {token} "
                     f"--stages stage1 --sweeps sweep1 --host Lab_Main_Test"
                 )
             ]

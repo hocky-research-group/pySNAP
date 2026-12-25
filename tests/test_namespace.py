@@ -30,3 +30,28 @@ def test_pysnap_namespace_exports():
         "System_Params",
     }
     assert set(pySNAP.__all__) == expected_exports
+
+
+def test_pysnap_imports_without_hoomd():
+    """The workflow and analysis tools must import where HOOMD-blue is absent.
+
+    HOOMD-blue comes only from conda-forge, and users of snap_workflow or snap_analyze
+    need not install it; the HOOMD-backed functions fail only when called. Run in a fresh
+    interpreter with hoomd made unimportable, since this one may already have imported it.
+    """
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; sys.modules['hoomd'] = None\n"
+        "import pySNAP\n"
+        "assert pySNAP.Data_Manager is not None and pySNAP.analyze is not None\n"
+        "try:\n"
+        "    pySNAP.shrink_box(None, None)\n"
+        "except ImportError as e:\n"
+        "    assert 'hoomd' in str(e)\n"
+        "else:\n"
+        "    raise AssertionError('shrink_box ran without HOOMD-blue')\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

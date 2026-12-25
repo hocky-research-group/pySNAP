@@ -3,8 +3,10 @@ import sys
 import shutil
 from snap_workflow.utils.constants import *
 from snap_workflow.utils import io, path
-from snap_workflow.utils.exceptions import SweepAlreadyExistsError, SweepNotFoundError
+from snap_workflow.utils.exceptions import (SweepAlreadyExistsError, SweepConflictError,
+                                           SweepNotFoundError)
 from snap_workflow.core.domain import spoints
+from snap_workflow.core.domain import stages as stage_tools
 from snap_workflow.core.params import params
 
 # ---- Main ----
@@ -15,6 +17,10 @@ def add_sweep(sweep_name, include_stages, variable_values, overwrite=False):
 
     sweep = {"stages": include_stages,
              "values": variable_values}
+    others = {name: other for name, other in sweeps.items() if name != sweep_name}
+    conflict = find_reduction_conflict(sweep, others, stage_tools.load_stages())
+    if conflict:
+        raise SweepConflictError(conflict)
     sweeps[sweep_name] = sweep
     save_sweeps(sweeps)
 
@@ -85,6 +91,42 @@ def make_sweeps():
     return io.make_json(SWEEPS)
 
 # ---- Support ----
+def find_reduction_conflict(sweep, others, stages):
+    """Describe the first SPoint two sweeps would link to different upstream points, or None.
+
+    A stage that lacks some of an upstream stage's variables reduces over them: each of its
+    SPoints links every upstream SPoint across those variables' values in its sweep. The
+    SPoint directory and its links are shared by every sweep that defines it, so two
+    sweeps that both define it must reduce over the same values.
+
+    sweep (dict): the new sweep, with "stages" (list of str) and "values" (dict of lists).
+    others (dict): existing sweeps by name, in the same form.
+    stages (dict): stage definitions by name, each with "variables" and "dependent_stages".
+    Returns:
+        str or None: a message naming the stage, the variable and the other sweep.
+    """
+    for other_name, other in others.items():
+        for stage_name in set(sweep["stages"]) & set(other["stages"]):
+            stage = stages.get(stage_name, {})
+            own_vars = stage.get("variables", [])
+            shared = all(set(sweep["values"].get(v, [])) & set(other["values"].get(v, []))
+                         for v in own_vars)
+            if not shared:
+                continue
+            for dep in stage.get("dependent_stages", []):
+                for var in stages.get(dep, {}).get("variables", []):
+                    if var in own_vars:
+                        continue
+                    mine = set(sweep["values"].get(var, []))
+                    theirs = set(other["values"].get(var, []))
+                    if mine != theirs:
+                        return (f"stage '{stage_name}' reduces over '{var}' from '{dep}'; "
+                                f"sweep '{other_name}' gives it {sorted(theirs)} and this sweep "
+                                f"{sorted(mine)} at a shared SPoint, which can link only one set. "
+                                f"Use the same '{var}' values, or give the sweeps no shared "
+                                f"'{stage_name}' SPoint.")
+    return None
+
 def initialize_sweep(sweep_name, overwrite=False, clear=False):
     create_sweep(sweep_name, clear=clear or overwrite)
     try:

@@ -36,7 +36,7 @@ def test_pull_spoint_data(sandbox, env_dir):
         f.write("AUTO_SYNC = ['*.json']\n")
         
     with patch("subprocess.run") as mock_run:
-        sync.pull_spoint_data("remote", "tanner@cluster", "/home/remote", "stage1/spoints/x_5", "stage1")
+        sync.pull_spoint_data("remote", "user@cluster", "/home/remote", "stage1/spoints/x_5", "stage1")
         assert mock_run.called
         args = mock_run.call_args[0][0]
         assert "rsync" in args
@@ -51,7 +51,7 @@ def test_push_dependency_data(sandbox, env_dir):
     os.makedirs(os.path.join("stage1", "spoints", "x_5"), exist_ok=True)
     
     with patch("subprocess.run") as mock_run:
-        sync.push_push = sync.push_dependency_data("remote", "tanner@cluster", "/home/remote", "stage1/spoints/x_5")
+        sync.push_push = sync.push_dependency_data("remote", "user@cluster", "/home/remote", "stage1/spoints/x_5")
         assert mock_run.called
         assert mock_run.call_count >= 1
 
@@ -62,20 +62,20 @@ def test_transit_sync_dependency(sandbox, env_dir):
          patch("shutil.rmtree") as mock_rmtree:
         sync.transit_sync_dependency(
             source_remote="remote",
-            source_host="tanner@cluster1",
+            source_host="user@cluster1",
             source_path="/home/cluster1",
             dest_remote="remote",
-            dest_host="tanner@cluster2",
+            dest_host="user@cluster2",
             dest_path="/home/cluster2",
             dep_rel_path="stage1/spoints/x_5",
             stage_name="stage1"
         )
         assert mock_run.call_count >= 2
         pull_args = mock_run.call_args_list[0][0][0]
-        assert "tanner@cluster1" in str(pull_args)
+        assert "user@cluster1" in str(pull_args)
         
         push_args = mock_run.call_args_list[2][0][0]
-        assert "tanner@cluster2" in str(push_args)
+        assert "user@cluster2" in str(push_args)
         
         assert mock_rmtree.called
 
@@ -177,7 +177,11 @@ def test_sync_remote(sandbox, env_dir):
     initialize(env_dir)
     assert sync.sync_remote("local") is None
 
-    with patch("snap_workflow.server.sync.push_workflow_structure") as mock_push, \
+    # Register the remote for this test only, so the result does not depend on the
+    # remotes configured in the home directory of whoever runs it.
+    with patch("snap_workflow.server.sync.load_global_remotes",
+               return_value={"Lonestar": {"host": "user@lonestar"}}), \
+         patch("snap_workflow.server.sync.push_workflow_structure") as mock_push, \
          patch("snap_workflow.server.sync.pull_worker_logs") as mock_pull_logs, \
          patch("snap_workflow.server.sync.pull_spoint_statuses") as mock_pull_statuses:
 

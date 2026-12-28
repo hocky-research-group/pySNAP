@@ -12,7 +12,8 @@ def test_pysnap_namespace_exports():
     # Verify imports from snap_workflow
     assert pySNAP.Data_Manager is snap_workflow.Data_Manager
     assert pySNAP.SPoint_Manager is snap_workflow.SPoint_Manager
-    assert pySNAP.System_Params is snap_workflow.core.params.system_params.System_Params
+    assert pySNAP.System_Params is snap_workflow.System_Params
+    assert snap_workflow.System_Params is snap_workflow.core.params.system_params.System_Params
 
     # Verify imports from snap_analyze
     assert pySNAP.analyze is snap_analyze

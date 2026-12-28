@@ -161,26 +161,30 @@ def remove_bond_intermediates(bond_groups, particle_typeIDs, to_remove, return_r
     removed_bonds_dict : dict, optional
         Returned only if `return_removed_bonds` is True.
     """
+    bond_groups = np.asarray(bond_groups, dtype=int)
+    particle_typeIDs = np.asarray(particle_typeIDs)
     removed_bonds_dict = None
     if np.iterable(to_remove):
+        to_remove = list(to_remove)
         if len(to_remove) > 1:
             recursive_results = remove_bond_intermediates(
                 bond_groups, particle_typeIDs, to_remove[1:], return_removed_bonds=return_removed_bonds
             )
             if return_removed_bonds:
-                bonded_groups, removed_bonds_dict = recursive_results
+                bond_groups, removed_bonds_dict = recursive_results
             else:
-                bonded_groups = recursive_results
+                bond_groups = recursive_results
 
         to_remove = to_remove[0]
 
     bond_groupTypes = convert_id_to_type(bond_groups, particle_typeIDs)
     to_remove_flags = bond_groupTypes[:, :] == to_remove
+    kept_bonds = bond_groups[~np.any(to_remove_flags, axis=-1)]
     to_remove_IDs, counts = np.unique(bond_groups[to_remove_flags], return_counts=True)
     final_num_bonds = int(np.sum(counts * (counts - 1) / 2))
 
     count = 0
-    ret_bonds = np.zeros([final_num_bonds, 2])
+    ret_bonds = np.zeros([final_num_bonds, 2], dtype=int)
     if return_removed_bonds:
         removed_bonds = dict()
 
@@ -202,6 +206,8 @@ def remove_bond_intermediates(bond_groups, particle_typeIDs, to_remove, return_r
             for i in range(c - 1):
                 ret_bonds[count] = id, id
                 count += 1
+    if len(kept_bonds) > 0:
+        ret_bonds = np.vstack([kept_bonds, ret_bonds]) if len(ret_bonds) > 0 else kept_bonds
     if return_removed_bonds:
         if removed_bonds_dict is None:
             removed_bonds_dict = {to_remove: removed_bonds}

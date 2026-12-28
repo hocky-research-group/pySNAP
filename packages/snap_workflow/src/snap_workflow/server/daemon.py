@@ -273,10 +273,8 @@ class WorkflowRequestHandler(BaseHTTPRequestHandler):
                                 push_dependency_data(host, r_host, r_path, rel_sp)
 
                                 # Push dependent stage spoints if present
-                                st_cfg = self.server.spoint_manager.stages_dict.get(stage_name, {})
-                                deps = st_cfg.get("dependencies") if "dependencies" in st_cfg else st_cfg.get("dependent_stages", [])
-                                for dep in deps:
-                                    dep_sp = self.server.spoint_manager.get_spoint(sweep_name, dep, spoint_dict)
+                                dep_sps = self.server.spoint_manager.get_dependent_spoints(sweep_name, stage_name, spoint_dict)
+                                for dep_sp in dep_sps:
                                     if dep_sp and os.path.exists(dep_sp["path"]):
                                         dep_rel_sp = os.path.relpath(dep_sp["path"], path.get_root())
                                         push_dependency_data(host, r_host, r_path, dep_rel_sp)

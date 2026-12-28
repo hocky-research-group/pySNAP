@@ -5,9 +5,11 @@ import pytest
 from snap_workflow.server import start_server
 
 @pytest.fixture
-def sandbox():
+def sandbox(monkeypatch):
     """Fixture to create and change cwd into a temporary sandbox directory for test run."""
     test_dir = tempfile.mkdtemp()
+    fake_config = os.path.join(test_dir, ".config_fake")
+    monkeypatch.setattr("snap_workflow.utils.constants.GLOBAL_CONFIG_DIR", fake_config)
     original_cwd = os.getcwd()
     os.chdir(test_dir)
     

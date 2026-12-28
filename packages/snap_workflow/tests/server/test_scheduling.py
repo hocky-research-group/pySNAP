@@ -324,3 +324,57 @@ def test_remote_workstation_auto_scheduling(sandbox, env_dir, workflow_server):
         remote_cmd = call_args[-1]
         assert "PYTHONPATH" not in remote_cmd
         assert "/home/" not in remote_cmd
+
+
+def test_convergent_stage_scheduling(sandbox, env_dir):
+    """Verifies that convergent stages (with fewer variables than parent) only become ready when all seeds/instances of parent are complete."""
+    from snap_workflow.server.scheduler import SPointScheduler
+    from snap_workflow.core.domain.spoints import get_spoint_path
+
+    initialize(env_dir)
+    add_stage("shrink", sbatch_details=None, stage_variables=["seed"], stage_dependencies=[])
+    add_stage("mpm", sbatch_details=None, stage_variables=["seed", "phi"], stage_dependencies=["shrink"])
+    add_stage("far_field", sbatch_details=None, stage_variables=["phi"], stage_dependencies=["mpm"])
+
+    # Configure env resources
+    for st in ["shrink", "mpm", "far_field"]:
+        env_file = os.path.join(st, "env.json")
+        with open(env_file, "w") as f:
+            json.dump({"resources": {"cpus": 1, "gpus": 0, "mem": "1G"}}, f)
+
+    add_variable("seed", ["int"], add_to_stages=["shrink", "mpm"], default_val=1)
+    add_variable("phi", ["float"], add_to_stages=["mpm", "far_field"], default_val=0.0)
+
+    add_sweep("sweep1", include_stages=["shrink", "mpm", "far_field"], variable_values={"seed": [1, 2], "phi": [0.1, 0.2]})
+
+    scheduler = SPointScheduler()
+
+    # Initially, far_field cannot run because mpm dependencies are not complete
+    assert scheduler.get_task(stages=["far_field"]) is None
+
+    # Check dependent spoints enumeration
+    dep_sps = scheduler.get_dependent_spoints("sweep1", "far_field", {"phi": 0.1})
+    assert len(dep_sps) == 2
+    seeds = [d["variables"]["seed"] for d in dep_sps]
+    assert sorted(seeds) == [1, 2]
+
+    # Mark only seed 1 of phi=0.1 as complete
+    p1 = get_spoint_path("mpm", {"seed": 1, "phi": 0.1})
+    status.write_status("complete", p1)
+
+    # far_field still cannot run because seed 2 is missing
+    assert scheduler.get_task(stages=["far_field"]) is None
+
+    # Mark seed 2 of phi=0.1 as complete
+    p2 = get_spoint_path("mpm", {"seed": 2, "phi": 0.1})
+    status.write_status("complete", p2)
+
+    # Now far_field for phi=0.1 should become available
+    task = scheduler.get_task(stages=["far_field"])
+    assert task is not None
+    assert task["stage"] == "far_field"
+    assert task["spoint_dict"] == {"phi": 0.1}
+
+    # But phi=0.2 is still not available
+    task2 = scheduler.get_task(stages=["far_field"])
+    assert task2 is None

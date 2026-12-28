@@ -8,7 +8,10 @@ from snap_workflow.utils import path, io
 from snap_workflow.utils.constants import PARAMS
 from snap_workflow.utils.io import parse_memory_to_gb
 from snap_workflow.core.domain import stages as stage_tools, sweeps as sweep_tools, status
-from snap_workflow.core.domain.spoints import iter_spoints, get_spoint_path, create_spoint, create_spoint_dict
+from snap_workflow.core.domain.spoints import (
+    iter_spoints, get_spoint_path, create_spoint, create_spoint_dict,
+    get_dependent_spoint_info, link_dependent_spoint
+)
 from snap_workflow.core.params import params as params_tools
 
 logger = logging.getLogger("snap_workflow.server.scheduler")
@@ -28,18 +31,31 @@ class SPointScheduler:
             sp_path for sp_path, lease in self.active_leases.items()
             if lease.get("lease_expires_at", 0) < now
         ]
+        reclaimed_count = 0
         for sp_path in expired_paths:
             lease = self.active_leases.pop(sp_path, None)
             if lease:
+                try:
+                    curr_stat = status.load_status(sp_path) if os.path.exists(sp_path) else "initialized"
+                    if curr_stat not in ("submitted", "running"):
+                        logger.debug(
+                            "[SCHEDULER] Task lease expired for %s but task status is '%s' (not 'submitted' or 'running'). Skipping reclamation.",
+                            sp_path, curr_stat
+                        )
+                        continue
+                except Exception:
+                    pass
+
                 logger.warning(
                     "[SCHEDULER] Task lease expired for %s (worker: %s, host: %s). Reclaiming task back to 'initialized'.",
                     sp_path, lease.get("worker_id"), lease.get("host")
                 )
                 try:
                     status.write_status("initialized", sp_path)
+                    reclaimed_count += 1
                 except Exception as e:
                     logger.debug("Failed to reset status to initialized for %s: %s", sp_path, e)
-        return len(expired_paths)
+        return reclaimed_count
 
     @property
     def stages_dict(self) -> Dict[str, Any]:
@@ -60,28 +76,6 @@ class SPointScheduler:
             })
         return result
 
-    @staticmethod
-    def _upstream_complete(sweep_values, dep_stage_info, dep_stage, spoint_dict):
-        """True when every upstream spoint a downstream spoint depends on is complete.
-
-        sweep_values (dict): the sweep's values for each variable.
-        dep_stage_info (dict): the upstream stage's configuration.
-        dep_stage (str): the upstream stage's name.
-        spoint_dict (dict): the downstream spoint's variable values.
-
-        Variables both stages carry take the downstream values. Upstream variables the
-        downstream stage lacks are reduced over: every value in the sweep must be complete,
-        the same set link_dependent_spoint links into the downstream spoint.
-        """
-        dep_vars = dep_stage_info.get("variables", [])
-        shared = {v: spoint_dict[v] for v in dep_vars if v in spoint_dict}
-        reduced = [v for v in dep_vars if v not in spoint_dict]
-        for combo in itertools.product(*[sweep_values[v] for v in reduced]):
-            dep_path = get_spoint_path(dep_stage, {**shared, **dict(zip(reduced, combo))})
-            if not os.path.exists(dep_path) or status.load_status(dep_path) != "complete":
-                return False
-        return True
-
     def get_spoint(self, sweep_name: str, stage_name: str, spoint_dict: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         stage = self.stages_dict.get(stage_name, {})
         stage_vars = stage.get("variables")
@@ -98,6 +92,51 @@ class SPointScheduler:
             "status": stat_val,
             "path": sp_path
         }
+
+    def get_dependent_spoints(self, sweep_name: str, stage_name: str, spoint_dict: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Returns a list of all dependent spoint dictionaries and paths required by the given spoint."""
+        deps_info = get_dependent_spoint_info(stage_name, sweep_name, spoint_dict)
+
+        results = []
+        for dep_stage, info in deps_info.items():
+            prop_vars = info["prop_vars"]
+            conv_vars = info["conv_vars"]
+            dep_dict = {var: spoint_dict[var] for var in prop_vars}
+
+            if len(conv_vars) == 0:
+                sp_path = get_spoint_path(dep_stage, dep_dict)
+                stat_val = status.load_status(sp_path) if os.path.exists(sp_path) else "initialized"
+                results.append({
+                    "stage": dep_stage,
+                    "variables": dep_dict,
+                    "status": stat_val,
+                    "path": sp_path
+                })
+            else:
+                for conv in info["conv_spoints"]:
+                    conv_dict = {var: val for var, val in zip(conv_vars, conv)}
+                    full_dep_dict = {**conv_dict, **dep_dict}
+                    sp_path = get_spoint_path(dep_stage, full_dep_dict)
+                    stat_val = status.load_status(sp_path) if os.path.exists(sp_path) else "initialized"
+                    results.append({
+                        "stage": dep_stage,
+                        "variables": full_dep_dict,
+                        "status": stat_val,
+                        "path": sp_path
+                    })
+        return results
+
+    def check_dependencies_satisfied(self, sweep_name: str, stage_name: str, spoint_dict: Dict[str, Any]) -> bool:
+        """Checks if all required dependent spoints are complete."""
+        try:
+            dep_spoints = self.get_dependent_spoints(sweep_name, stage_name, spoint_dict)
+        except Exception as e:
+            logger.warning("Failed checking dependencies for %s (%s): %s", stage_name, sweep_name, e)
+            return False
+        for dep in dep_spoints:
+            if not os.path.exists(dep["path"]) or dep["status"] != "complete":
+                return False
+        return True
 
     def record_start(
         self,
@@ -174,6 +213,11 @@ class SPointScheduler:
             except Exception as e:
                 logger.warning("Failed to generate params.pkl for %s: %s", sp_path, e)
         status.write_status(status_val, sp_path)
+        try:
+            dep_info = get_dependent_spoint_info(stage_name, sweep_name, spoint_dict)
+            link_dependent_spoint(stage_name, spoint_dict, dep_info)
+        except Exception as e:
+            logger.debug("Failed to link dependent spoints for %s: %s", sp_path, e)
 
     def handle_worker_shutdown(
         self,
@@ -316,11 +360,7 @@ class SPointScheduler:
                         if curr_status in ("queued", "submitted", "running", "complete", "error"):
                             continue
 
-                        deps = stage.get("dependencies") if "dependencies" in stage else stage.get("dependent_stages", [])
-                        deps_satisfied = all(
-                            self._upstream_complete(sweeps[sweep_name]["values"],
-                                                    stages.get(dep_stage, {}), dep_stage, spoint_dict)
-                            for dep_stage in deps)
+                        deps_satisfied = self.check_dependencies_satisfied(sweep_name, stage_name, spoint_dict)
 
                         if deps_satisfied:
                             ttl_val = lease_ttl if lease_ttl is not None else self.default_lease_ttl

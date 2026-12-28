@@ -416,6 +416,10 @@ def submit_spoints(
             dispatcher.submit_job(task, test_submit=test_submit)
             if not test_submit:
                 status_module.write_status(status_module.SUBMITTED, task["spoint_path"])
+                norm_p = os.path.abspath(task["spoint_path"])
+                for k in list(scheduler.active_leases.keys()):
+                    if os.path.abspath(k) == norm_p or k == task["spoint_path"]:
+                        scheduler.active_leases.pop(k, None)
         else:
             print(f"Running {stage_name}: {sp_str}")
             if not test_submit:
@@ -424,8 +428,10 @@ def submit_spoints(
                 if completed_job.returncode == 0:
                     print(f"Completed {stage_name}: {sp_str}")
                     status_module.write_status(status_module.COMPLETE, task["spoint_path"])
+                    scheduler.set_status(task.get("sweep", ""), stage_name, task["spoint_dict"], status_module.COMPLETE)
                 else:
                     status_module.write_status(status_module.ERROR, task["spoint_path"])
+                    scheduler.set_status(task.get("sweep", ""), stage_name, task["spoint_dict"], status_module.ERROR)
                     print(f"Error running {stage_name}: {sp_str}")
             print()
 

@@ -132,10 +132,10 @@ Then, :func:`~snap_simulate.hoomd.simulation.build_simulation` handles the rest 
 .. code-block:: python
 
    import snap_simulate as ns
-   from snap_workflow import SystemParams
+   from snap_workflow import System_Params
 
    # 1. Load modular parameters
-   params = SystemParams("params")
+   params = System_Params("params")
 
    # 2. Generate initial snapshot with rigid body properties baked in
    ns.system.gen_mixture(params, "init.gsd")

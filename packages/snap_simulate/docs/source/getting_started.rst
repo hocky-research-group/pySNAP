@@ -44,7 +44,7 @@ A standard workflow consists of two main steps:
 Integrating with snap_workflow & Modular Parameters
 ---------------------------------------------------
 
-When scaling up to large parametric sweeps with the companion package ``snap_workflow``, simulation configurations are orchestrated via a ``SystemParams`` parameter dictionary.
+When scaling up to large parametric sweeps with the companion package ``snap_workflow``, simulation configurations are orchestrated via a ``System_Params`` parameter dictionary.
 
 To keep your configurations clean, modular, and easy to manage, ``snap_workflow`` supports dividing parameters into a nested directory structure within a ``params`` directory. 
 

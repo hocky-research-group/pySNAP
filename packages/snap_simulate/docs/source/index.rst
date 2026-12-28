@@ -17,10 +17,10 @@ Quick Example
 .. code-block:: python
 
    import snap_simulate as ns
-   from snap_workflow import SystemParams
+   from snap_workflow import System_Params
 
    # 1. Load the parameter sweep configurations from the modular params folder
-   params = SystemParams("my/work/dir/params")
+   params = System_Params("my/work/dir/params")
 
    # 2. Generate the initial configuration snapshot GSD
    ns.system.gen_mixture(params, "init.gsd")

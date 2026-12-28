@@ -4,7 +4,7 @@ import numpy as np
 from snap_workflow.utils.constants import *
 from snap_workflow.utils import io, path
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 
 def load_version():

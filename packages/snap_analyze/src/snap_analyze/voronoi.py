@@ -38,6 +38,7 @@ class Edge():# {{{
             y = m*x + b
         return np.array([x,y])# }}}
     def update_point(self,pidx,point):# {{{
+        point = np.round(point,tol)
         if pidx == 0:
             self.p1 = point
         else:
@@ -185,7 +186,9 @@ class Voronoi_Analysis:
         """
         with warnings.catch_warnings(action="ignore"):
             if self.box is None:
-                box = self._calc_box()
+                self.box = self._calc_box(pts)
+            else:
+                self.box = np.asarray(self.box, dtype=float)
             if np.any(pts < 0):
                 pts = np.copy(pts) + self.box / 2
                 self.adjusted_pts = True
@@ -245,6 +248,8 @@ class Voronoi_Analysis:
         box = mx - mn
         return box# }}}
     def _initialize(self):# {{{
+        Edge.count = 0
+        Cell.count = -4
         self.cells = dict()
         mid = self.box/2
         r = 1+self.border_ratio
@@ -320,10 +325,10 @@ class Voronoi_Analysis:
                 singles.append(new_pt)
 
         for k in range(len(singles)):
-            for l in range(k,len(singles)):
+            for l in range(k + 1, len(singles)):
                 if np.isclose(singles[k][0],singles[l][0]) or np.isclose(singles[k][1],singles[l][1]):
                     e = Edge(singles[k],singles[l])
-            c[e.count] = e
+                    c[e.count] = e
         return# }}}
     def _remove_edges(self,to_remove):# {{{
         for cell_idx, edge_idx in to_remove:

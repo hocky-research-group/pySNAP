@@ -37,9 +37,9 @@ class SPointScheduler:
             if lease:
                 try:
                     curr_stat = status.load_status(sp_path) if os.path.exists(sp_path) else "initialized"
-                    if curr_stat != "running":
+                    if curr_stat not in ("submitted", "running"):
                         logger.debug(
-                            "[SCHEDULER] Task lease expired for %s but task status is '%s' (not 'running'). Skipping reclamation.",
+                            "[SCHEDULER] Task lease expired for %s but task status is '%s' (not 'submitted' or 'running'). Skipping reclamation.",
                             sp_path, curr_stat
                         )
                         continue
@@ -95,11 +95,7 @@ class SPointScheduler:
 
     def get_dependent_spoints(self, sweep_name: str, stage_name: str, spoint_dict: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Returns a list of all dependent spoint dictionaries and paths required by the given spoint."""
-        try:
-            deps_info = get_dependent_spoint_info(stage_name, sweep_name, spoint_dict)
-        except Exception as e:
-            logger.debug("Failed getting dependent spoint info for %s (%s): %s", stage_name, sweep_name, e)
-            return []
+        deps_info = get_dependent_spoint_info(stage_name, sweep_name, spoint_dict)
 
         results = []
         for dep_stage, info in deps_info.items():
@@ -132,7 +128,11 @@ class SPointScheduler:
 
     def check_dependencies_satisfied(self, sweep_name: str, stage_name: str, spoint_dict: Dict[str, Any]) -> bool:
         """Checks if all required dependent spoints are complete."""
-        dep_spoints = self.get_dependent_spoints(sweep_name, stage_name, spoint_dict)
+        try:
+            dep_spoints = self.get_dependent_spoints(sweep_name, stage_name, spoint_dict)
+        except Exception as e:
+            logger.warning("Failed checking dependencies for %s (%s): %s", stage_name, sweep_name, e)
+            return False
         for dep in dep_spoints:
             if not os.path.exists(dep["path"]) or dep["status"] != "complete":
                 return False

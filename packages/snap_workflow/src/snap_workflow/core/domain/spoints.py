@@ -206,7 +206,7 @@ def get_dependent_spoint_info(stage_name, sweep_name, spoint_dict):
 
     spoint_vars = list(spoint_dict.keys())
 
-    dep_stages = stage["dependent_stages"]
+    dep_stages = stage.get("dependent_stages") if "dependent_stages" in stage else stage.get("dependencies", [])
     all_dep_info = {}
     for dep_stage in dep_stages:
         dep_vars = stages[dep_stage]["variables"]

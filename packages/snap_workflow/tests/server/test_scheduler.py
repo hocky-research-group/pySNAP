@@ -126,3 +126,47 @@ def test_spoint_scheduler_worker_shutdown(sandbox, env_dir):
     assert sp_path1 in affected
     assert status.load_status(sp_path1) == "incomplete"
     assert sp_path1 not in scheduler.active_leases
+
+
+def test_spoint_scheduler_expired_lease_skips_non_running_tasks(sandbox, env_dir):
+    import time
+    initialize(env_dir)
+    add_stage("stage1", sbatch_details=None, stage_variables=[], stage_dependencies=[])
+    env_file = os.path.join("stage1", "env.json")
+    with open(env_file, "r") as f:
+        env_data = json.load(f)
+    env_data["resources"] = {"cpus": 1, "gpus": 0, "mem": "1G"}
+    with open(env_file, "w") as f:
+        json.dump(env_data, f)
+
+    add_variable("x", ["int"], add_to_stages=["stage1"], default_val=10)
+    add_sweep("sweep1", include_stages=["stage1"], variable_values={"x": [10, 20, 30]})
+
+    scheduler = SPointScheduler(default_lease_ttl=0.1)
+
+    # 1. Acquire tasks
+    cand1 = scheduler.acquire_next_available(cpus_avail=1, worker_id="worker_1")
+    cand2 = scheduler.acquire_next_available(cpus_avail=1, worker_id="worker_2")
+    cand3 = scheduler.acquire_next_available(cpus_avail=1, worker_id="worker_3")
+
+    sp_path1 = cand1[3]
+    sp_path2 = cand2[3]
+    sp_path3 = cand3[3]
+
+    # Leave cand1 as "submitted", set cand2 to "complete", set cand3 to "error"
+    status.write_status("submitted", sp_path1)
+    status.write_status("complete", sp_path2)
+    status.write_status("error", sp_path3)
+
+    # Wait for leases to expire
+    time.sleep(0.2)
+
+    # Reclaiming expired leases must skip all non-running tasks
+    reclaimed = scheduler.reclaim_expired_leases()
+    assert reclaimed == 0
+    assert sp_path1 not in scheduler.active_leases
+    assert sp_path2 not in scheduler.active_leases
+    assert sp_path3 not in scheduler.active_leases
+    assert status.load_status(sp_path1) == "submitted"
+    assert status.load_status(sp_path2) == "complete"
+    assert status.load_status(sp_path3) == "error"

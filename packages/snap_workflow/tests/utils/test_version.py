@@ -9,7 +9,7 @@ def test_version_helpers(sandbox, env_dir):
     
     # 1. Test load_version
     current_version = version.load_version()
-    assert current_version == "1.0.0"
+    assert current_version == version.__version__
     
     # 2. Test is_older_version
     assert version.is_older_version("0.1.0", "1.0.0") is True
@@ -42,12 +42,12 @@ def test_update_routine(sandbox, env_dir):
     # If last version is older, running update should bump it back to current
     version.save_version("0.9.0")
     version.update()
-    assert version.load_version() == "1.0.0"
+    assert version.load_version() == version.__version__
     
     # If version file is missing, update should recreate it
     os.remove(os.path.join(".workflow", "version.json"))
     version.update()
-    assert version.load_version() == "1.0.0"
+    assert version.load_version() == version.__version__
 
 def test_make_version(sandbox, env_dir):
     initialize(env_dir)
